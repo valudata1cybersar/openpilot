@@ -2,6 +2,7 @@ import pyray as rl
 import numpy as np
 import time
 import threading
+import os
 from collections.abc import Callable
 from enum import Enum
 from cereal import messaging, car, log
@@ -78,6 +79,8 @@ class UIState:
     self.usbgpu: bool = self.params.get_bool("UsbGpuPresent")
     self.usbgpu_compiled: bool = self.params.get_bool("UsbGpuCompiled")
     self.started: bool = False
+    self.standalone: bool = os.path.exists("/data/standalone_mode")
+    self.recording: bool = False
     self.ignition: bool = False
     self.recording_audio: bool = False
     self.panda_type: log.PandaState.PandaType = log.PandaState.PandaType.unknown
@@ -152,7 +155,15 @@ class UIState:
       self.light_sensor = -1
 
     # Update started state
-    self.started = self.sm["deviceState"].started and self.ignition
+    _ds_started = self.sm["deviceState"].started
+    if self.standalone:
+      # standalone recorder: camera view always shown (live preview); deviceState.started
+      # reflects the record button and drives the actual logging.
+      self.recording = _ds_started
+      self.started = True
+    else:
+      self.recording = False
+      self.started = _ds_started and self.ignition
 
     # Update body state
     if self.CP is not None and self.is_body != self.CP.notCar:
@@ -200,6 +211,7 @@ class UIState:
         self.has_longitudinal_control = self.CP.openpilotLongitudinalControl
 
     self.recording_audio = self.params.get_bool("RecordAudio") and self.started
+    self.standalone = os.path.exists("/data/standalone_mode")
     self.is_metric = self.params.get_bool("IsMetric")
     self.always_on_dm = self.params.get_bool("AlwaysOnDM")
     self.experimental_mode = self.params.get_bool("ExperimentalMode")

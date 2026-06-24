@@ -224,6 +224,13 @@ def hardware_thread(end_event, hw_queue) -> None:
         onroad_conditions["ignition"] = False
         cloudlog.error("panda timed out onroad")
 
+    # *** standalone recorder mode (file-based, no params/rebuild needed) ***
+    # No harness/CAN/ignition: the on-screen record button toggles /data/recording_active,
+    # which acts as ignition so loggerd/encoderd/sensord start and stop with it.
+    standalone_mode = os.path.exists("/data/standalone_mode")
+    if standalone_mode:
+      onroad_conditions["ignition"] = os.path.exists("/data/recording_active")
+
     # Run at 2Hz, plus either edge of ignition
     ign_edge = (started_ts is not None) != all(onroad_conditions.values())
     if (sm.frame % round(SERVICE_LIST['pandaStates'].frequency * DT_HW) != 0) and not ign_edge:
@@ -317,6 +324,11 @@ def hardware_thread(end_event, hw_queue) -> None:
       # we enforce this for our software, but you are welcome
       # to make a different decision in your software
       startup_conditions["registered_device"] = PC or (params.get("DongleId") != UNREGISTERED_DONGLE_ID)
+
+    # standalone recorder does not require onboarding/registration/updates to start recording
+    if standalone_mode:
+      for _k in ("up_to_date", "completed_training", "accepted_terms", "registered_device"):
+        startup_conditions[_k] = True
 
     # Handle offroad/onroad transition
     should_start = all(onroad_conditions.values())
