@@ -3,7 +3,7 @@ from openpilot.system.hardware.hw import Paths
 
 
 CAMERA_FPS = 20
-SEGMENT_LENGTH = 60
+SEGMENT_LENGTH = 300
 
 STATS_DIR_FILE_LIMIT = 10000
 STATS_SOCKET = "ipc:///tmp/stats"

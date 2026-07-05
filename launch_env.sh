@@ -20,3 +20,6 @@ if [ -z "$AGNOS_VERSION" ]; then
 fi
 
 export STAGING_ROOT="/data/safe_staging"
+
+export LOGGERD_TEST=1
+export LOGGERD_SEGMENT_LENGTH=300
